@@ -1,0 +1,224 @@
+﻿@model CoreCrudProject.Models.CandidateDbModel
+
+@{
+    ViewData["Title"] = "Update";
+}
+
+<h1>Update</h1>
+
+<hr />
+<form asp-action="Update" enctype="multipart/form-data" method="post" class="p-4 border rounded shadow-sm bg-light">
+    @Html.AntiForgeryToken()
+
+    <h3 class="mb-4 text-primary">Update Candidate</h3>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label asp-for="FullName" class="form-label"></label>
+            <input asp-for="FullName" class="form-control" placeholder="Enter full name" />
+            <span asp-validation-for="FullName" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="ContactNumber" class="form-label"></label>
+            <input asp-for="ContactNumber" class="form-control" placeholder="Enter contact number" />
+            <span asp-validation-for="ContactNumber" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" placeholder="Enter email" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="CountryId" class="form-label">Country</label>
+            <!-- add data-selected with Model.CountryId -->
+            <select asp-for="CountryId" asp-items="ViewBag.Country" class="form-select" id="country" data-selected="@Model.CountryId">
+                <option value="">Select Country</option>
+            </select>
+            <span asp-validation-for="CountryId" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label asp-for="StateId" class="form-label">State</label>
+            <!-- keep options empty but attach data-selected -->
+            <select asp-for="StateId" asp-items="Enumerable.Empty<SelectListItem>()" class="form-select" id="state" data-selected="@Model.StateId">
+                <option value="">Select State</option>
+            </select>
+            <span asp-validation-for="StateId" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="CityId" class="form-label">City</label>
+            <select asp-for="CityId" asp-items="Enumerable.Empty<SelectListItem>()" class="form-select" id="city" data-selected="@Model.CityId">
+                <option value="">Select City</option>
+            </select>
+            <span asp-validation-for="CityId" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label asp-for="Dob" class="form-label"></label>
+            <input asp-for="Dob" class="form-control" type="date" />
+            <span asp-validation-for="Dob" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Gender</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" asp-for="Gender" value="Male" id="genderMale" />
+                <label class="form-check-label" for="genderMale">Male</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" asp-for="Gender" value="Female" id="genderFemale" />
+                <label class="form-check-label" for="genderFemale">Female</label>
+            </div>
+            <span asp-validation-for="Gender" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <label>Skills</label>
+        <div class="col-md-4">
+            <div class="form-check">
+                <input class="form-check-input" asp-for="Python" id="python" />
+                <label class="form-check-label" for="python">@Html.DisplayNameFor(model => model.Python)</label>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="form-check">
+                <input class="form-check-input" asp-for="Java" id="java" />
+                <label class="form-check-label" for="java">@Html.DisplayNameFor(model => model.Java)</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <label asp-for="Photo" class="form-label"></label>
+            <input asp-for="Photo" type="file" class="form-control" />
+            <span asp-validation-for="Photo" class="text-danger"></span>
+  
+        </div>
+        <div class="col-md-4">
+            @* show existing photo preview (optional) *@
+
+
+            <img src="@Url.Content("~/Images/" + Model.PhotoPath)" alt="photo" style="max-width:150px; max-height:150px; text-align:right;" />
+
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <input type="submit" value="Update" class="btn btn-primary" />
+        <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+    </div>
+</form>
+
+<script src="~/js/jquery/jquery.min.js"></script>
+<script>
+    $(document).ready(function () {
+
+        // read selected ids from data attributes
+        var selectedCountryId = $('#country').data('selected');
+        var selectedStateId = $('#state').data('selected');
+        var selectedCityId = $('#city').data('selected');
+
+        // grab antiforgery token to send with AJAX
+        var antiForgeryToken = $('input[name="__RequestVerificationToken"]').val();
+
+        // --- Load states on page load if country is already selected ---
+        if (selectedCountryId) {
+            loadStates(selectedCountryId, selectedStateId);
+        }
+
+        // --- Load cities on page load if state is already selected ---
+        if (selectedStateId) {
+            loadCities(selectedStateId, selectedCityId);
+        }
+
+        // --- When Country changes ---
+        $('#country').change(function () {
+            var countryId = $(this).val();
+            $('#state').empty().append('<option value="">Select State</option>');
+            $('#city').empty().append('<option value="">Select City</option>');
+            if (countryId) {
+                loadStates(countryId, null);
+            }
+        });
+
+        // --- When State changes ---
+        $('#state').change(function () {
+            var stateId = $(this).val();
+            $('#city').empty().append('<option value="">Select City</option>');
+            if (stateId) {
+                loadCities(stateId, null);
+            }
+        });
+
+        // --- Function to load States ---
+        function loadStates(countryId, selectedStateId) {
+            $.ajax({
+                url: '/Home/GetStateName',
+                type: 'POST',
+                data: { __RequestVerificationToken: antiForgeryToken, countryId: countryId },
+                success: function (states) {
+                    $('#state').empty().append('<option value="">Select State</option>');
+                    $.each(states, function (index, state) {
+                        var option = $('<option/>', {
+                            value: state.stateId,
+                            text: state.stateName
+                        });
+                        if (selectedStateId && state.stateId == selectedStateId) {
+                            option.attr('selected', 'selected');
+                        }
+                        $('#state').append(option);
+                    });
+                },
+                error: function () {
+                    alert('⚠️ Unable to fetch states. Please try again.');
+                }
+            });
+        }
+
+        // --- Function to load Cities ---
+        function loadCities(stateId, selectedCityId) {
+            $.ajax({
+                url: '/Home/GetCityName',
+                type: 'POST',
+                data: { __RequestVerificationToken: antiForgeryToken, stateId: stateId },
+                success: function (cities) {
+                    $('#city').empty().append('<option value="">Select City</option>');
+                    $.each(cities, function (index, city) {
+                        var option = $('<option/>', {
+                            value: city.cityId,
+                            text: city.cityName
+                        });
+                        if (selectedCityId && city.cityId == selectedCityId) {
+                            option.attr('selected', 'selected');
+                        }
+                        $('#city').append(option);
+                    });
+                },
+                error: function () {
+                    alert('⚠️ Unable to fetch cities. Please try again.');
+                }
+            });
+        }
+
+    });
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
